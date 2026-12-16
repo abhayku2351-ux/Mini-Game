@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Game Zone</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0b0b1a;color:#fff;padding-bottom:90px}
+.top{padding:15px;display:flex;justify-content:space-between;align-items:center}
+.profile{display:flex;align-items:center;gap:10px}
+.avatar{width:45px;height:45px;border-radius:50%;background:#222;display:flex;align-items:center;justify-content:center;font-size:22px;border:2px solid #333;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.name{font-weight:bold;font-size:16px}.user{color:#888;font-size:13px}
+.coins{background:#1e1e35;padding:8px 14px;border-radius:20px;border:1px solid #ffd700;font-weight:bold}.coins span{color:#ffd700}
+.banner{margin:10px 15px;padding:15px;border-radius:15px;background:linear-gradient(90deg,#6a00ff,#a100ff);display:flex;justify-content:space-between;align-items:center}
+.banner button{background:#fff;color:#000;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;cursor:pointer}
+.games{padding:0 15px}
+.card{background:#15152b;border-radius:15px;padding:12px;margin-bottom:12px;display:flex;gap:12px;align-items:center;border:1px solid #222;cursor:pointer}
+.card-icon{width:65px;height:65px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:32px;flex-shrink:0}
+.card h3{font-size:16px}.card p{font-size:12px;color:#aaa;margin:4px 0}
+.play-btn{background:#00c853;color:#fff;border:none;padding:7px 16px;border-radius:20px;font-weight:bold;cursor:pointer}
+.new{font-size:10px;background:#ff9800;color:#fff;padding:2px 6px;border-radius:10px;margin-left:5px}
+.leader-box{margin:15px;padding:15px;border-radius:15px;background:#1a1a2e;border:1px solid #ffd700;text-align:center}
+.leader-box h2{color:#ffd700;font-size:19px}.leader-box p{color:#aaa;font-size:13px;margin:5px 0}
+.leader-list{margin-top:12px;text-align:left}.leader-item{display:flex;justify-content:space-between;padding:10px;background:#222243;border-radius:10px;margin-bottom:8px}
+.tab-content{display:none;padding:0 15px}.tab-content.active{display:block}
+.task-box{background:#15152b;padding:15px;border-radius:15px;margin-bottom:10px;border:1px solid #222}
+.task-box button{background:#ffd700;border:none;padding:7px 14px;border-radius:20px;font-weight:bold;margin-top:8px;cursor:pointer}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#11112a;display:flex;justify-content:space-around;padding:10px 0;border-top:1px solid #222;z-index:99}
+.bottom div{text-align:center;font-size:12px;color:#888;cursor:pointer;flex:1}.bottom div.active{color:#fff;font-weight:bold}.bottom div span{font-size:22px;display:block}
+/* LOBBY + DIFFICULTY */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 15px 100px}
+.overlay.open{display:flex}
+.sheet{width:100%;max-width:420px;background:#14142b;border-radius:20px;padding:18px;border:1px solid #333}
+.sheet h2{text-align:center;font-size:20px}
+.round-box{background:#1e1e35;border-radius:15px;padding:14px;text-align:center;margin:14px 0;border:1px solid #333}
+.round-box b{color:#00e676;font-size:16px}
+.vs{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0}
+.vs-card{flex:1;background:#1e1e35;border-radius:15px;padding:14px;text-align:center;border:1px solid #333}
+.vs-card .av{font-size:38px}.vs-card b{display:block;margin-top:6px}.vs-card small{color:#aaa}
+.vs-mid{font-size:22px;font-weight:bold;color:#ffd700}
+.big-play{width:100%;background:#00c853;color:#fff;border:none;padding:14px;border-radius:14px;font-size:18px;font-weight:bold;cursor:pointer;margin-top:6px}
+.friend-btn{width:100%;background:#ffd700;color:#000;border:none;padding:12px;border-radius:14px;font-size:15px;font-weight:bold;cursor:pointer;margin-top:10px}
+.back-btn{background:#222243;color:#fff;border:1px solid #333;padding:8px 14px;border-radius:20px;cursor:pointer}
+.invite-hidden{display:none;background:#1e1e35;border:1px dashed #ffd700;border-radius:12px;padding:12px;margin-top:10px;text-align:center}
+.invite-hidden p{font-size:13px;color:#ddd}.invite-hidden b{color:#ffd700}
+.copy-btn{background:#fff;color:#000;border:none;padding:8px 14px;border-radius:20px;font-weight:bold;cursor:pointer;margin-top:8px}
+.diff-btn{width:100%;padding:14px;border:none;border-radius:14px;font-weight:bold;font-size:16px;cursor:pointer;margin-bottom:10px;color:#fff;text-align:left}
+</style>
+</head>
+<body>
+
+<div class="top">
+<div class="profile"><div class="avatar" id="avatar">👤</div><div><div class="name" id="displayName">Guest</div><div class="user" id="displayUser">@guest</div></div></div>
+<div class="coins">🪙 <span id="coinCount">0</span></div>
+</div>
+
+<div id="games-tab" class="tab-content active">
+<div class="banner"><div><b>🎮 Play & Earn</b><p>Play games, earn coins daily!</p></div><button onclick="showTab('tasks')">Earn Now</button></div>
+<div class="games">
+<div class="card" onclick="openLobby('2048 - MEGA GAME','game2048.html','🔢','#f2b234')"><div class="card-icon" style="background:#f2b234">🔢</div><div style="flex:1"><h3>2048 - MEGA GAME <span class="new">NEW</span></h3><p>🔥 5,234 players • ⭐ 4.9</p><button class="play-btn" onclick="event.stopPropagation();openLobby('2048 - MEGA GAME','game2048.html','🔢','#f2b234')">▶ Play</button></div></div>
+<div class="card" onclick="openLobby('Breakout','breakout.html','🧱','#6a00ff')"><div class="card-icon" style="background:#6a00ff">🧱</div><div style="flex:1"><h3>Breakout</h3><p>🧱 4,100 players • ⭐ 4.8</p><button class="play-btn" onclick="event.stopPropagation();openLobby('Breakout','breakout.html','🧱','#6a00ff')">▶ Play</button></div></div>
+<div class="card" onclick="openLobby('Snake Run','snake.html','🐍','#00c853')"><div class="card-icon" style="background:#00c853">🐍</div><div style="flex:1"><h3>Snake Run</h3><p>🐍 3,102 players • ⭐ 4.8</p><button class="play-btn" onclick="event.stopPropagation();openLobby('Snake Run','snake.html','🐍','#00c853')">▶ Play</button></div></div>
+<div class="card" onclick="openLobby('Flappy Bird','flappy.html','🐦','#ff9800')"><div class="card-icon" style="background:#ff9800">🐦</div><div style="flex:1"><h3>Flappy Bird</h3><p>🐦 2,890 players • ⭐ 4.7</p><button class="play-btn" onclick="event.stopPropagation();openLobby('Flappy Bird','flappy.html','🐦','#ff9800')">▶ Play</button></div></div>
+<div class="card" onclick="openLobby('Memory Game','memory.html','🧠','#e91e63')"><div class="card-icon" style="background:#e91e63">🧠</div><div style="flex:1"><h3>Memory Game</h3><p>🧠 1,980 players • ⭐ 4.6</p><button class="play-btn" onclick="event.stopPropagation();openLobby('Memory Game','memory.html','🧠','#e91e63')">▶ Play</button></div></div>
+<div class="card" onclick="openLobby('Quiz Game','quiz.html','❓','#2196f3')"><div class="card-icon" style="background:#2196f3">❓</div><div style="flex:1"><h3>Quiz Game</h3><p>❓ 2,100 players • ⭐ 4.5</p><button class="play-btn" onclick="event.stopPropagation();openLobby('Quiz Game','quiz.html','❓','#2196f3')">▶ Play</button></div></div>
+<div class="card" onclick="openLobby('Tic Tac Toe','tictactoe.html','⭕','#9c27b0')"><div class="card-icon" style="background:#9c27b0">⭕</div><div style="flex:1"><h3>Tic Tac Toe</h3><p>⭕ 3,500 players • ⭐ 4.8</p><button class="play-btn" onclick="event.stopPropagation();openLobby('Tic Tac Toe','tictactoe.html','⭕','#9c27b0')">▶ Play</button></div></div>
+</div>
+</div>
+
+<div id="board-tab" class="tab-content">
+<div class="leader-box"><h2>🌍 GLOBAL LEADERBOARD</h2><p>Who has more coins, will be on top!</p><div id="globalLeaderboard" class="leader-list"><div style="padding:15px;color:#aaa;">No one has played yet!</div></div></div>
+<div class="leader-box" style="border-color:#00c853"><h2 style="color:#00c853">🏆 YOUR RANK</h2><p id="myRank">Play a game to get ranked!</p></div>
+</div>
+
+<div id="tasks-tab" class="tab-content">
+<h3 style="margin:10px 0">🎁 Daily Tasks</h3>
+<div class="task-box"><b>🎁 Daily Bonus</b><p>Claim 50 coins daily</p><button onclick="claimBonus()">Claim +50</button></div>
+<div class="task-box"><b>🎮 Play 3 Games</b><p>Play any 3 games</p><button onclick="showTab('games')">Play Now</button></div>
+<div class="task-box"><b>👥 Invite Friend</b><p>Invite friend & earn 100 coins</p><button onclick="toggleInvite('tasksInvite')">Invite Now</button><div id="tasksInvite" class="invite-hidden"><p>Your invite link is ready!</p><p style="margin-top:6px">Share this link with friends.<br>When they verify, you get <b>+100 Coins</b></p><button class="copy-btn" onclick="copyInvite()">📋 Copy Invite Link</button><p id="inviteStatus" style="margin-top:8px;color:#00e676"></p></div></div>
+</div>
+
+<div id="profile-tab" class="tab-content"><div style="text-align:center;padding:20px"><div style="font-size:60px" id="profileAvatar">👤</div><h2 id="profileName">Guest</h2><p id="profileUser" style="color:#888">@guest</p><div style="margin-top:15px;background:#1e1e35;padding:15px;border-radius:15px;text-align:left"><p>🪙 Total Coins: <b id="profileCoins" style="color:#ffd700">0</b></p><p style="margin-top:8px">🎮 Games Played: <b id="gamesPlayed">0</b></p></div></div></div>
+
+<div class="bottom">
+<div class="active" onclick="showTab('games')" id="nav-games"><span>🎮</span>GAMES</div>
+<div onclick="showTab('board')" id="nav-board"><span>🏆</span>BOARD</div>
+<div onclick="showTab('tasks')" id="nav-tasks"><span>🎁</span>TASKS</div>
+<div onclick="showTab('profile')" id="nav-profile"><span>👤</span>PROFILE</div>
+</div>
+
+<!-- LOBBY - IMAGE 1 -->
+<div id="lobbyOverlay" class="overlay"><div class="sheet">
+<button class="back-btn" onclick="closeLobby()">⬅ Back</button>
+<div style="text-align:center;margin-top:10px"><div id="lobbyIcon" style="font-size:50px">🔢</div><h2 id="lobbyTitle">Playing: 2048</h2><p style="color:#aaa;font-size:13px;margin-top:4px">Online Battle • Winner gets coins</p></div>
+<div class="round-box"><b>✅ ROUND COMPLETE</b><p style="color:#aaa;font-size:13px;margin-top:4px">Next round is ready. Beat your opponent!</p></div>
+<div class="vs">
+<div class="vs-card"><div class="av" id="myAvatar">👤</div><b id="myName">You</b><small id="myScore">Score: 0</small><br><small style="color:#ffd700">🪙 <span id="myCoins">0</span></small></div>
+<div class="vs-mid">V/S</div>
+<div class="vs-card"><div class="av">❓</div><b>Unknown User</b><small>Score: ???</small><br><small style="color:#888">Waiting...</small></div>
+</div>
+<button class="big-play" onclick="openDifficulty()">▶ PLAY</button>
+<button class="friend-btn" onclick="toggleInvite('lobbyInvite')">👥 Play with Friends</button>
+<div id="lobbyInvite" class="invite-hidden"><p>Your invite link is ready!</p><p style="margin-top:6px">Send to friend. They will open Mini App directly.<br>On verify, you get <b>+100 Coins</b></p><button class="copy-btn" onclick="copyInvite()">📋 Copy Invite Link</button><p id="lobbyInviteStatus" style="margin-top:8px;color:#00e676"></p></div>
+</div></div>
+
+<!-- DIFFICULTY - IMAGE 2 -->
+<div id="diffOverlay" class="overlay"><div class="sheet">
+<button class="back-btn" onclick="closeDifficulty()">⬅ Back</button>
+<div style="text-align:center;margin:12px 0"><div id="diffIcon" style="font-size:50px">🔢</div><h2 id="diffTitle">Select Difficulty</h2><p style="color:#aaa;font-size:13px">Choose level to start game</p></div>
+<button class="diff-btn" style="background:#00c853" onclick="startGame('easy')">🟢 EASY &nbsp;•&nbsp; Slow • +10 Coins</button>
+<button class="diff-btn" style="background:#ff9800" onclick="startGame('medium')">🟡 MEDIUM &nbsp;•&nbsp; Normal • +25 Coins</button>
+<button class="diff-btn" style="background:#f44336" onclick="startGame('hard')">🔴 HARD &nbsp;•&nbsp; Fast • +50 Coins</button>
+<button class="diff-btn" style="background:#9c27b0" onclick="startGame('expert')">💜 EXPERT &nbsp;•&nbsp; Pro • +100 Coins</button>
+</div></div>
+
+<script>
+let coins=parseInt(localStorage.getItem('coins')||'0');
+let gamesPlayed=parseInt(localStorage.getItem('gamesPlayed')||'0');
+let currentGame={name:'',file:'',icon:''};
+let myName='Guest', myUser='@guest', myRef='guest123';
+
+function updateCoins(){document.getElementById('coinCount').innerText=coins;document.getElementById('profileCoins').innerText=coins;document.getElementById('gamesPlayed').innerText=gamesPlayed;document.getElementById('myCoins').innerText=coins;document.getElementById('myScore').innerText='Score: '+coins;}
+try{
+window.Telegram.WebApp.ready();window.Telegram.WebApp.expand();
+let u=window.Telegram.WebApp.initDataUnsafe.user;
+if(u){myName=u.first_name+(u.last_name?' '+u.last_name:'');myUser='@'+(u.username||'user');myRef='ref_'+(u.id||u.username||'guest');
+document.getElementById('displayName').innerText=myName;document.getElementById('displayUser').innerText=myUser;document.getElementById('profileName').innerText=myName;document.getElementById('profileUser').innerText=myUser;document.getElementById('myName').innerText=myName;
+if(u.photo_url){document.getElementById('avatar').innerHTML='<img src="'+u.photo_url+'">';document.getElementById('profileAvatar').innerHTML='<img src="'+u.photo_url+'" style="width:80px;height:80px;border-radius:50%">';document.getElementById('myAvatar').innerHTML='<img src="'+u.photo_url+'" style="width:50px;height:50px;border-radius:50%">';}
+localStorage.setItem('myName',myName);localStorage.setItem('myUser',myUser);localStorage.setItem('myRef',myRef);
+}else{myRef=localStorage.getItem('myRef')||('ref_'+Math.floor(Math.random()*1000000));localStorage.setItem('myRef',myRef);}
+}catch(e){myRef=localStorage.getItem('myRef')||('ref_'+Math.floor(Math.random()*1000000));localStorage.setItem('myRef',myRef);}
+
+function showTab(tab){document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));document.querySelectorAll('.bottom div').forEach(el=>el.classList.remove('active'));document.getElementById(tab+'-tab').classList.add('active');document.getElementById('nav-'+tab).classList.add('active');if(tab==='board')loadLeaderboard();}
+function openLobby(name,file,icon,color){currentGame={name,file,icon};document.getElementById('lobbyTitle').innerText='Playing: '+name;document.getElementById('lobbyIcon').innerText=icon;document.getElementById('diffTitle').innerText=name;document.getElementById('diffIcon').innerText=icon;document.getElementById('lobbyInvite').style.display='none';updateCoins();document.getElementById('lobbyOverlay').classList.add('open');}
+function closeLobby(){document.getElementById('lobbyOverlay').classList.remove('open');}
+function openDifficulty(){document.getElementById('lobbyOverlay').classList.remove('open');document.getElementById('diffOverlay').classList.add('open');}
+function closeDifficulty(){document.getElementById('diffOverlay').classList.remove('open');document.getElementById('lobbyOverlay').classList.add('open');}
+function startGame(diff){gamesPlayed++;localStorage.setItem('gamesPlayed',gamesPlayed);localStorage.setItem('selectedDifficulty',diff);localStorage.setItem('selectedGame',currentGame.name);updateCoins();window.location.href=currentGame.file+'?difficulty='+diff;}
+function getInviteLink(){return 'https://t.me/Game24x7bot/MiniGame?startapp='+myRef;}
+function toggleInvite(id){let el=document.getElementById(id);el.style.display=(el.style.display==='block'?'none':'block');}
+function copyInvite(){let link=getInviteLink();if(navigator.clipboard){navigator.clipboard.writeText(link).then(()=>{showInviteMsg('Link copied! Send to friends.');});}else{let t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();showInviteMsg('Link copied! Send to friends.');}if(window.Telegram&&window.Telegram.WebApp){try{window.Telegram.WebApp.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Play Game Zone with me!')); }catch(e){}}}
+function showInviteMsg(m){let a=document.getElementById('inviteStatus');let b=document.getElementById('lobbyInviteStatus');if(a)a.innerText=m;if(b)b.innerText=m;}
+function claimBonus(){coins+=50;localStorage.setItem('coins',coins);updateCoins();alert('🎉 +50 coins added!');saveToLeaderboard();}
+function saveToLeaderboard(){let board=JSON.parse(localStorage.getItem('leaderboard')||'[]');let ex=board.find(x=>x.user===myUser);if(ex){ex.coins=coins;ex.name=myName;}else{board.push({name:myName,user:myUser,coins:coins});}board.sort((a,b)=>b.coins-a.coins);localStorage.setItem('leaderboard',JSON.stringify(board.slice(0,10)));}
+function loadLeaderboard(){let board=JSON.parse(localStorage.getItem('leaderboard')||'[]');let box=document.getElementById('globalLeaderboard');if(board.length===0){box.innerHTML='<div style="padding:15px;color:#aaa;">No one has played yet!</div>';return;}let h='';board.forEach((p,i)=>{let m=i==0?'🥇':i==1?'🥈':i==2?'🥉':(i+1)+'.';h+='<div class="leader-item"><span>'+m+' '+p.name+' <small style="color:#888">'+p.user+'</small></span><b style="color:#ffd700">🪙 '+p.coins+'</b></div>';});box.innerHTML=h;let idx=board.findIndex(x=>x.user===myUser);document.getElementById('myRank').innerText=idx>=0?'Your Rank: #'+(idx+1)+' | Coins: '+coins:'Play a game to get ranked!';}
+// Ref check - friend opened via invite link
+(function(){let p=new URLSearchParams(window.location.search);let ref=p.get('startapp')||p.get('ref')||p.get('start');if(ref&&ref!==myRef&&!localStorage.getItem('refClaimed_'+ref)){localStorage.setItem('pendingRef',ref);setTimeout(()=>{if(confirm('You were invited by a friend! Verify to give them +100 Coins and get +20 for you?')){coins+=20;localStorage.setItem('coins',coins);localStorage.setItem('refClaimed_'+ref,'1');localStorage.setItem('verifiedInviter',ref);updateCoins();alert('Verified! Inviter will get +100 Coins on next open.');}},800);}})();
+(function(){let v=localStorage.getItem('verifiedInviter');if(v&&v===myRef){coins+=100;localStorage.setItem('coins',coins);localStorage.removeItem('verifiedInviter');alert('🎉 Your friend verified! +100 Coins added!');}})();
+updateCoins();loadLeaderboard();
+</script>
+</body>
+</html>
