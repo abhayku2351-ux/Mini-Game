@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spotify Style Music Mini Web</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #121212;
+      --card: #181818;
+      --card-hover: #282828;
+      --text: #ffffff;
+      --muted: #b3b3b3;
+      --green: #1db954;
+      --chip: #2a2a2a;
+      --line: rgba(255, 255, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--bg);
+    }
+
+    .top-chips {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .top-chips::-webkit-scrollbar { display: none; }
+
+    .avatar-chip {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #b794f4;
+      color: #111;
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      border: none;
+      cursor: pointer;
+    }
+
+    .chip {
+      background: var(--chip);
+      color: var(--text);
+      border: none;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--green);
+      color: #000;
+    }
+
+    .scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 14px 18px;
+    }
+
+    .search-wrap {
+      display: none;
+      gap: 8px;
+      margin: 6px 0 14px;
+    }
+    .search-wrap.show { display: flex; }
+
+    .search-input {
+      flex: 1;
+      background: #242424;
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .pill-action {
+      background: var(--green);
+      color: #000;
+      border: none;
+      border-radius: 999px;
+      padding: 0 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .status-line {
+      background: rgba(29, 185, 84, 0.14);
+      border: 1px solid rgba(29, 185, 84, 0.35);
+      color: #dcfce7;
+      font-size: 0.78rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+    }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .sec-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 14px 0 10px;
+    }
+
+    .h-row {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .h-row::-webkit-scrollbar { display: none; }
+
+    .album-card {
+      width: 148px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .album-art {
+      width: 148px;
+      height: 148px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-size: 2.4rem;
+      margin-bottom: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .album-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .album-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      line-height: 1.25;
+      margin-top: 2px;
+    }
+
+    .artist-card {
+      width: 152px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .artist-ring {
+      width: 152px;
+      height: 152px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 2.5rem;
+      margin-bottom: 8px;
+    }
+
+    .artist-name {
+      font-size: 0.9rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .picks-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .pick-card {
+      background: var(--card);
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .pick-art {
+      height: 110px;
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+    }
+
+    .pick-info {
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .song-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .song-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card);
+      padding: 9px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .song-item.active .song-title { color: var(--green); }
+
+    .song-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .song-mini {
+      width: 40px;
+      height: 40px;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .song-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .song-artist {
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .like-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.05rem;
+      cursor: pointer;
+    }
+    .like-btn.liked { color: var(--green); }
+
+    .mini-player {
+      background: #181818;
+      margin: 0 8px 6px;
+      border-radius: 8px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .mp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .mp-meta { min-width: 0; flex: 1; }
+    .mp-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mp-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mp-btns {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    .play-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: var(--text);
+      color: #000;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .mp-seek {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+
+    .bottom-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      background: linear-gradient(180deg, rgba(18,18,18,0.92), #000);
+      border-top: 1px solid var(--line);
+      padding: 6px 2px 8px;
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav-item.active { color: var(--text); }
+    .nav-ico { font-size: 1.05rem; }
+
+    .box-card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 14px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-chips" id="topChips">
+      <button class="avatar-chip" id="avatarBtn" title="Profile">A</button>
+      <button class="chip active" data-cat="All">All</button>
+      <button class="chip" data-cat="Music">Music</button>
+      <button class="chip" data-cat="Podcasts">Podcasts</button>
+      <button class="chip" data-cat="Audiobooks">Audiobooks</button>
+    </div>
+
+    <div class="scroll-body">
+      <div class="search-wrap" id="searchWrap">
+        <input type="text" id="searchBox" class="search-input" placeholder="Search song, artist, or paste video ID/URL..." />
+        <button class="pill-action" id="addLocalBtn">+ Add MP3</button>
+        <input type="file" id="localFileInput" accept="audio/*" multiple hidden />
+      </div>
+
+      <div class="status-line" id="statusLine">
+        Tap any album, artist, or pick "+ Add MP3" to play songs.
+      </div>
+
+      <!-- HOME VIEW -->
+      <section class="view active" id="view-home">
+        <h2 class="sec-title">Popular albums and singles</h2>
+        <div class="h-row" id="albumsRow"></div>
+
+        <h2 class="sec-title">Popular artists</h2>
+        <div class="h-row" id="artistsRow"></div>
+
+        <h2 class="sec-title">Editor's Picks: No-Skip Playlists</h2>
+        <div class="picks-grid" id="picksGrid"></div>
+      </section>
+
+      <!-- SEARCH VIEW -->
+      <section class="view" id="view-search">
+        <h2 class="sec-title">All Songs & Results</h2>
+        <div class="song-list" id="searchResultsList"></div>
+      </section>
+
+      <!-- LIBRARY VIEW -->
+      <section class="view" id="view-library">
+        <h2 class="sec-title">Liked Songs</h2>
+        <div class="song-list" id="likedList"></div>
+      </section>
+
+      <!-- PREMIUM VIEW -->
+      <section class="view" id="view-premium">
+        <h2 class="sec-title">Mini Player Info</h2>
+        <div class="box-card">
+          <p style="font-size:0.88rem; line-height:1.45; color:var(--muted);">
+            Shruti API key ko script mein `SHRUTI_API_KEY` mein set karein ya "+ Add MP3" se device ke songs turant chalayein.
+          </p>
+        </div>
+      </section>
+
+      <!-- CREATE VIEW -->
+      <section class="view" id="view-create">
+        <h2 class="sec-title">Play Video ID / URL or Local File</h2>
+        <div class="box-card">
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="customSourceInput" class="search-input" placeholder="Enter YouTube video ID or URL" />
+            <button class="pill-action" id="playCustomBtn">Play</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="mini-player">
+      <div class="mp-top">
+        <div class="mp-meta">
+          <div class="mp-title" id="mpTitle">Aashiqui 2 (Sample)</div>
+          <div class="mp-sub" id="mpArtist">Mithoon, Ankit Tiwari, Jeet Gannguli</div>
+        </div>
+        <div class="mp-btns">
+          <button class="icon-btn" id="prevBtn">⏮</button>
+          <button class="play-circle" id="playBtn">▶</button>
+          <button class="icon-btn" id="nextBtn">⏭</button>
+          <button class="like-btn" id="mpLikeBtn">♡</button>
+        </div>
+      </div>
+      <div class="mp-seek">
+        <span id="curSec">0:00</span>
+        <input type="range" id="seekBar" min="0" max="100" value="0" />
+        <span id="durSec">0:00</span>
+      </div>
+    </div>
+
+    <nav class="bottom-bar">
+      <button class="nav-item active" data-view="home">
+        <span class="nav-ico">🏠</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" data-view="search">
+        <span class="nav-ico">🔍</span>
+        <span>Search</span>
+      </button>
+      <button class="nav-item" data-view="library">
+        <span class="nav-ico">📚</span>
+        <span>Your Library</span>
+      </button>
+      <button class="nav-item" data-view="premium">
+        <span class="nav-ico">♫</span>
+        <span>Premium</span>
+      </button>
+      <button class="nav-item" data-view="create">
+        <span class="nav-ico">＋</span>
+        <span>Create</span>
+      </button>
+    </nav>
+  </div>
+  <script>
+    const SHRUTI_API_KEY = "ShrutiBotsrRlECP5G29vqKR5XLrVB";
+    const SHRUTI_API_BASE = "https://api.shrutibots.in";
+
+    const ALBUMS = [
+      { id: 1, title: "Aashiqui 2", sub: "Mithoon, Ankit Tiwari, Jeet Gannguli", cat: "Music", emoji: "🎶", grad: "linear-gradient(135deg,#0f172a,#334155)", source: "dQw4w9WgXcQ", url: "" },
+      { id: 2, title: "Sanam Teri Kasam", sub: "Himesh Reshammiya, Sameer Anjaan", cat: "Music", emoji: "🔥", grad: "linear-gradient(135deg,#7c2d12,#991b1b)", source: "3JZ_D3ELwOQ", url: "" },
+      { id: 3, title: "Raanjhanaa", sub: "A. R. Rahman, Irshad Kamil", cat: "Music", emoji: "🌙", grad: "linear-gradient(135deg,#312e81,#831843)", source: "", url: "" }
+    ];
+
+    const ARTISTS = [
+      { id: 101, name: "Yo Yo Honey Singh", cat: "Music", emoji: "🕶️", grad: "linear-gradient(135deg,#f59e0b,#78350f)", source: "", url: "" },
+      { id: 102, name: "Arijit Singh", cat: "Music", emoji: "🎸", grad: "linear-gradient(135deg,#1e3a8a,#064e3b)", source: "", url: "" }
+    ];
+
+    const PICKS = [
+      { id: 201, title: "No-Skip Bollywood", sub: "Editor's Pick", cat: "Music", emoji: "🎬", grad: "linear-gradient(135deg,#1db954,#14532d)", source: "", url: "" },
+      { id: 202, title: "Night Talks & Pods", sub: "Editor's Pick", cat: "Podcasts", emoji: "🎙️", grad: "linear-gradient(135deg,#6d28d9,#1e1b4b)", source: "", url: "" }
+    ];
+
+    let catalog = [...ALBUMS, ...ARTISTS, ...PICKS];
+    let currentId = ALBUMS[0].id;
+    let isPlaying = false;
+    let activeCat = "All";
+    let queryText = "";
+    const liked = new Set([1]);
+    const audio = new Audio();
+
+    const statusLine = document.getElementById("statusLine");
+    const playBtn = document.getElementById("playBtn");
+    const seekBar = document.getElementById("seekBar");
+
+    function fmt(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
+    }
+
+    function currentItem() {
+      return catalog.find((x) => x.id === currentId) || catalog[0];
+    }
+
+             async function resolveStream(item) {
+      if (item.url) return item.url;
+      if (!item.source) return "";
+
+      const key = String(SHRUTI_API_KEY || "ShrutiBotsrRlECP5G29vqKR5XLrVB").trim();
+      if (!key || key === "ShrutiBotsrRlECP5G29vqKR5XLrVB") {
+        throw new Error("SHRUTI_API_KEY set nahi hai");
+      }
+
+      const params = new URLSearchParams({
+        url: item.source,
+        type: "audio",
+        api_key: key
+      });
+
+      const res = await fetch(`${SHRUTI_API_BASE}/download?${params.toString()}`);
+      if (!res.ok) {
+        const msg = await res.text().catch(() => "");
+        throw new Error(`API ${res.status}: ${msg.slice(0, 100) || res.statusText}`);
+      }
+
+      const blob = await res.blob();
+      if (!blob || blob.size === 0) {
+        throw new Error("Audio file khali aayi");
+      }
+      return URL.createObjectURL(blob);
+    }
+
+    async function playItem(id) {
+      const item = catalog.find((x) => x.id === id);
+      if (!item) return;
+      currentId = item.id;
+      updatePlayer();
+
+      if (!item.url && !item.source) {
+        isPlaying = false;
+        audio.pause();
+        statusLine.textContent = `"${item.title}" ke liye "+ Add MP3" se local song chunein ya Shruti API key + video ID daalein.`;
+        updatePlayer();
+        return;
+      }
+
+      statusLine.textContent = `Loading "${item.title}"...`;
+      try {
+        const streamUrl = await resolveStream(item);
+        audio.src = streamUrl;
+        audio.load();
+        await audio.play();
+        isPlaying = true;
+        statusLine.textContent = `Playing: ${item.title}`;
+      } catch (err) {
+        isPlaying = false;
+        statusLine.textContent = `Play nahi ho saka (${item.title}): ${err.message}`;
+      }
+      updatePlayer();
+      renderAll();
+    }
+
+    async function togglePlay() {
+      const item = currentItem();
+      if (!audio.src) {
+        await playItem(item.id);
+        return;
+      }
+      if (isPlaying) {
+        audio.pause();
+        isPlaying = false;
+      } else {
+        await audio.play();
+        isPlaying = true;
+      }
+      updatePlayer();
+    }
+
+    function toggleLike(id, e) {
+      if (e) e.stopPropagation();
+      if (liked.has(id)) liked.delete(id);
+      else liked.add(id);
+      updatePlayer();
+      renderAll();
+    }
+
+    function filterByCatAndQuery(list) {
+      const q = queryText.trim().toLowerCase();
+      return list.filter((x) => {
+        const catOk = activeCat === "All" || x.cat === activeCat;
+        const qOk =
+          !q ||
+          x.title.toLowerCase().includes(q) ||
+          (x.sub && x.sub.toLowerCase().includes(q));
+        return catOk && qOk;
+      });
+    }
+
+    function renderHome() {
+      const albums = filterByCatAndQuery(catalog.filter((x) => x.id < 100));
+      const artists = filterByCatAndQuery(catalog.filter((x) => x.id >= 100 && x.id < 200));
+      const picks = filterByCatAndQuery(catalog.filter((x) => x.id >= 200));
+
+      document.getElementById("albumsRow").innerHTML = albums
+        .map(
+          (a) => `
+          <div class="album-card" onclick="playItem(${a.id})">
+            <div class="album-art" style="background:${a.grad}">${a.emoji}</div>
+            <div class="album-title">${a.title}</div>
+            <div class="album-sub">${a.sub || a.cat}</div>
+          </div>
+        `
+        )
+        .join("");
+
+      document.getElementById("artistsRow").innerHTML = artists
+        .map(
+          (ar) => `
+          <div class="artist-card" onclick="playItem(${ar.id})">
+            <div class="artist-ring" style="background:${ar.grad}">${ar.emoji}</div>
+            <div class="artist-name">${ar.title}</div>
+          </div>
+        `
+        )
+        .join("");
+
+      document.getElementById("picksGrid").innerHTML = picks
+        .map(
+          (p) => `
+          <div class="pick-card" onclick="playItem(${p.id})">
+            <div class="pick-art" style="background:${p.grad}">${p.emoji}</div>
+            <div class="pick-info">${p.title}</div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function songRowHTML(item) {
+      const active = item.id === currentId && isPlaying;
+      const isLiked = liked.has(item.id);
+      return `
+        <div class="song-item ${active ? "active" : ""}" onclick="playItem(${item.id})">
+          <div class="song-left">
+            <div class="song-mini" style="background:${item.grad}">${item.emoji}</div>
+            <div style="min-width:0">
+              <div class="song-title">${item.title}</div>
+              <div class="song-artist">${item.sub || item.cat}</div>
+            </div>
+          </div>
+          <button class="like-btn ${isLiked ? "liked" : ""}" onclick="toggleLike(${item.id}, event)">
+            ${isLiked ? "♥" : "♡"}
+          </button>
+        </div>
+      `;
+    }
+
+    function renderLists() {
+      const q = queryText.trim().toLowerCase();
+      const matched = catalog.filter(
+        (x) =>
+          !q ||
+          x.title.toLowerCase().includes(q) ||
+          (x.sub && x.sub.toLowerCase().includes(q))
+      );
+      document.getElementById("searchResultsList").innerHTML = matched.map(songRowHTML).join("");
+
+      const likedItems = catalog.filter((x) => liked.has(x.id));
+      document.getElementById("likedList").innerHTML =
+        likedItems.map(songRowHTML).join("") || `<p style="color:var(--muted);font-size:0.85rem">No liked songs yet.</p>`;
+    }
+
+    function updatePlayer() {
+      const item = currentItem();
+      document.getElementById("mpTitle").textContent = item ? item.title : "No song";
+      document.getElementById("mpArtist").textContent = item ? (item.sub || item.cat) : "—";
+      playBtn.textContent = isPlaying ? "❚❚" : "▶";
+      const mpLikeBtn = document.getElementById("mpLikeBtn");
+      const isLiked = item && liked.has(item.id);
+      mpLikeBtn.textContent = isLiked ? "♥" : "♡";
+      mpLikeBtn.classList.toggle("liked", Boolean(isLiked));
+    }
+
+    function renderAll() {
+      renderHome();
+      renderLists();
+      updatePlayer();
+    }
+
+    document.querySelectorAll("#topChips .chip").forEach((ch) => {
+      ch.addEventListener("click", () => {
+        document.querySelectorAll("#topChips .chip").forEach((c) => c.classList.remove("active"));
+        ch.classList.add("active");
+        activeCat = ch.dataset.cat;
+        renderHome();
+      });
+    });
+
+    function switchView(name) {
+      document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
+      document.querySelectorAll(".nav-item").forEach((n) => n.classList.toggle("active", n.dataset.view === name));
+      document.getElementById("searchWrap").classList.toggle("show", name === "search");
+    }
+
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
+
+    document.getElementById("avatarBtn").addEventListener("click", () => switchView("premium"));
+
+    document.getElementById("searchBox").addEventListener("input", (e) => {
+      queryText = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById("addLocalBtn").addEventListener("click", () => {
+      document.getElementById("localFileInput").click();
+    });
+
+    document.getElementById("localFileInput").addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      let firstId = null;
+      files.forEach((f, i) => {
+        const id = Date.now() + i;
+        if (firstId === null) firstId = id;
+        catalog.unshift({
+          id,
+          title: f.name.replace(/\.[^/.]+$/, ""),
+          sub: "Local Audio File",
+          cat: "Music",
+          emoji: "🎵",
+          grad: "linear-gradient(135deg,#1db954,#064e3b)",
+          source: "",
+          url: URL.createObjectURL(f)
+        });
+      });
+      e.target.value = "";
+      playItem(firstId);
+    });
+
+    document.getElementById("playCustomBtn").addEventListener("click", () => {
+      const val = document.getElementById("customSourceInput").value.trim();
+      if (!val) return;
+      const id = Date.now();
+      catalog.unshift({
+        id,
+        title: val,
+        sub: "Shruti Source",
+        cat: "Music",
+        emoji: "▶️",
+        grad: "linear-gradient(135deg,#1db954,#1e1b4b)",
+        source: val,
+        url: ""
+      });
+      document.getElementById("customSourceInput").value = "";
+      switchView("home");
+      playItem(id);
+    });
+
+    document.getElementById("playBtn").addEventListener("click", togglePlay);
+    document.getElementById("mpLikeBtn").addEventListener("click", () => toggleLike(currentId));
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      const idx = catalog.findIndex((x) => x.id === currentId);
+      playItem(catalog[(idx + 1) % catalog.length].id);
+    });
+    document.getElementById("prevBtn").addEventListener("click", () => {
+      const idx = catalog.findIndex((x) => x.id === currentId);
+      playItem(catalog[(idx - 1 + catalog.length) % catalog.length].id);
+    });
+
+    seekBar.addEventListener("input", (e) => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime = Number(e.target.value);
+      }
+    });
+
+    audio.addEventListener("loadedmetadata", () => {
+      seekBar.max = audio.duration || 100;
+      document.getElementById("durSec").textContent = fmt(audio.duration);
+    });
+
+    audio.addEventListener("timeupdate", () => {
+      seekBar.value = audio.currentTime || 0;
+      document.getElementById("curSec").textContent = fmt(audio.currentTime);
+    });
+
+    audio.addEventListener("ended", () => {
+      const idx = catalog.findIndex((x) => x.id === currentId);
+      playItem(catalog[(idx + 1) % catalog.length].id);
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
